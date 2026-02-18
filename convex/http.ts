@@ -1,9 +1,5 @@
 /**
  * HTTP endpoint for handling CREEM webhooks
- *
- * Convex httpActions do NOT have access to process.env.
- * Environment variables are accessed via the Convex action context
- * by delegating to a Node.js action for verification.
  */
 
 import { httpRouter } from 'convex/server';
@@ -23,9 +19,9 @@ http.route({
     try {
       // Get raw body and signature
       const body = await request.text();
-      const signature = request.headers.get('creem-signature') ||
-        request.headers.get('X-Creem-Signature');
-
+      const signature = request.headers.get('X-Creem-Signature') || 
+                       request.headers.get('creem-signature');
+      
       if (!signature) {
         console.error('Missing webhook signature');
         return new Response(
@@ -34,12 +30,12 @@ http.route({
         );
       }
 
-      // Verify signature using a Node.js action (which CAN access process.env)
+      // Verify signature using action (secret is read from env inside the action)
       const verification = await ctx.runAction(api.webhookVerify.verifySignature, {
         payload: body,
         signature,
       });
-
+      
       if (!verification.verified || !verification.event) {
         console.error('Webhook verification failed:', verification.error);
         return new Response(
@@ -53,7 +49,7 @@ http.route({
       // Process webhook event
       await ctx.runAction(api.webhooks.processWebhookEvent, {
         eventId: event.id,
-        eventType: event.eventType,
+        eventType: event.type,
         payload: event,
       });
 
@@ -65,7 +61,7 @@ http.route({
     } catch (error) {
       console.error('Webhook processing error:', error);
       return new Response(
-        JSON.stringify({
+        JSON.stringify({ 
           error: 'Internal server error',
           message: error instanceof Error ? error.message : 'Unknown error'
         }),
