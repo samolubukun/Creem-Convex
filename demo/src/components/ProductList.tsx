@@ -1,4 +1,4 @@
-import { useProducts, useCreemCheckout } from 'convex-creem';
+import { useProducts, useCreemCheckout } from '../../../src/react-hooks';
 
 interface ProductListProps {
   userEmail: string;
@@ -12,11 +12,14 @@ export default function ProductList({ userEmail }: ProductListProps) {
     try {
       const checkoutUrl = await createCheckout({
         productId,
-        successUrl: `${window.location.origin}/?status=success`,
-        cancelUrl: `${window.location.origin}/?status=canceled`,
+        successUrl: `${window.location.origin}/success`,
+        cancelUrl: `${window.location.origin}/cancel`,
         customerEmail: userEmail,
-        metadata: { source: 'demo_app' },
+        metadata: {
+          source: 'demo_app',
+        },
       });
+
       if (checkoutUrl) {
         window.location.href = checkoutUrl;
       }
@@ -26,96 +29,49 @@ export default function ProductList({ userEmail }: ProductListProps) {
   };
 
   if (products === undefined) {
-    return (
-      <div>
-        <div className="section-header">
-          <h2>Products</h2>
-          <p>Available items for purchase</p>
-        </div>
-        <div className="product-grid">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="product-card">
-              <div className="skeleton" style={{ height: 20, width: '60%', marginBottom: 12 }} />
-              <div className="skeleton" style={{ height: 14, width: '90%', marginBottom: 8 }} />
-              <div className="skeleton" style={{ height: 14, width: '40%', marginBottom: 20 }} />
-              <div className="skeleton" style={{ height: 36, width: '50%', marginBottom: 16 }} />
-              <div className="skeleton" style={{ height: 40, width: '100%' }} />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
+    return <div className="loading">Loading products...</div>;
   }
 
   if (products.length === 0) {
     return (
-      <div>
-        <div className="section-header">
-          <h2>Products</h2>
-          <p>Available items for purchase</p>
-        </div>
-        <div className="empty-state">
-          <div className="empty-state-icon">◈</div>
-          <h3>No Products Yet</h3>
-          <p>
-            Products will appear here once created via the CREEM API.
-            Use the <code>createProduct</code> action to get started.
-          </p>
-        </div>
+      <div className="card">
+        <h2>No Products Available</h2>
+        <p>
+          Products will appear here once you create them using the CREEM API.
+        </p>
+        <p style={{ marginTop: '1rem', fontSize: '0.875rem', color: '#666' }}>
+          💡 Use the <code>createProduct</code> action to add products to your catalog.
+        </p>
       </div>
     );
   }
 
   return (
     <div>
-      <div className="section-header">
-        <h2>Products</h2>
-        <p>{products.length} item{products.length !== 1 ? 's' : ''} available</p>
-      </div>
-
-      {error && (
-        <div className="error-banner">
-          <span>Error: {error.message}</span>
-        </div>
-      )}
-
+      <h2>Available Products</h2>
+      {error && <div className="error">Error: {error.message}</div>}
+      
       <div className="product-grid">
         {products.map((product) => (
           <div key={product._id} className="product-card">
-            <div className="product-card-header">
-              <span className="product-name">{product.name}</span>
-              <span className="product-type-badge">
-                {product.interval && product.interval !== 'one_time'
-                  ? 'Recurring'
-                  : 'One-time'}
-              </span>
-            </div>
-
-            {product.description && (
-              <p className="product-description">{product.description}</p>
-            )}
-
-            <div className="product-price-row">
-              <span className="product-price">
-                {(product.price / 100).toFixed(2)}
-              </span>
-              <span className="product-currency">{product.currency}</span>
+            <h3>{product.name}</h3>
+            {product.description && <p>{product.description}</p>}
+            
+            <div className="product-price">
+              {(product.price / 100).toFixed(2)} {product.currency.toUpperCase()}
               {product.interval && product.interval !== 'one_time' && (
-                <span className="product-interval">
-                  / {product.intervalCount && product.intervalCount > 1
-                    ? `${product.intervalCount} `
-                    : ''}
-                  {product.interval}
+                <span style={{ fontSize: '0.875rem', color: '#999' }}>
+                  {' '}/ {product.intervalCount && product.intervalCount > 1 ? product.intervalCount : ''}{product.interval}
                 </span>
               )}
             </div>
 
             <button
-              className="btn btn-primary btn-full"
               onClick={() => handleBuyNow(product.creemProductId)}
               disabled={isLoading || !product.active}
+              style={{ width: '100%', marginTop: '1rem' }}
             >
-              {isLoading ? 'Processing...' : 'Purchase'}
+              {isLoading ? 'Processing...' : 'Buy Now'}
             </button>
           </div>
         ))}

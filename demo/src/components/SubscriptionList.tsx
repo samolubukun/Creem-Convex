@@ -1,52 +1,22 @@
-import { useSubscriptionsByEmail, useManageSubscription } from 'convex-creem';
+import { useSubscriptionsByEmail, useManageSubscription } from '../../../src/react-hooks';
 
 interface SubscriptionListProps {
   userEmail: string;
 }
 
-function StatusBadge({ status }: { status: string }) {
-  const statusClass = (() => {
-    switch (status) {
-      case 'active': return 'status-active';
-      case 'trialing': return 'status-trialing';
-      case 'past_due': return 'status-pending';
-      case 'canceled': return 'status-canceled';
-      case 'paused': return 'status-paused';
-      default: return '';
-    }
-  })();
-
-  return (
-    <span className={`status-badge ${statusClass}`}>
-      <span className="status-dot" />
-      {status.replace('_', ' ')}
-    </span>
-  );
-}
-
-function PeriodProgress({ start, end }: { start: number; end: number }) {
-  const now = Date.now();
-  const total = end - start;
-  const elapsed = now - start;
-  const percent = Math.max(0, Math.min(100, (elapsed / total) * 100));
-
-  const formatDate = (ts: number) =>
-    new Date(ts).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-    });
-
-  return (
-    <div className="period-bar">
-      <div className="period-dates">
-        <span>{formatDate(start)}</span>
-        <span>{formatDate(end)}</span>
-      </div>
-      <div className="period-track">
-        <div className="period-progress" style={{ width: `${percent}%` }} />
-      </div>
-    </div>
-  );
+function getStatusBadgeClass(status: string): string {
+  switch (status) {
+    case 'active':
+    case 'trialing':
+      return 'status-badge status-active';
+    case 'past_due':
+      return 'status-badge status-pending';
+    case 'canceled':
+    case 'paused':
+      return 'status-badge status-canceled';
+    default:
+      return 'status-badge';
+  }
 }
 
 export default function SubscriptionList({ userEmail }: SubscriptionListProps) {
@@ -54,9 +24,6 @@ export default function SubscriptionList({ userEmail }: SubscriptionListProps) {
   const { cancelSubscription, isLoading, error } = useManageSubscription();
 
   const handleCancel = async (subscriptionId: string) => {
-    if (!window.confirm('Are you sure you want to cancel this subscription?')) {
-      return;
-    }
     try {
       await cancelSubscription(subscriptionId);
     } catch (err) {
@@ -65,123 +32,79 @@ export default function SubscriptionList({ userEmail }: SubscriptionListProps) {
   };
 
   if (subscriptions === undefined) {
-    return (
-      <div>
-        <div className="section-header">
-          <h2>Subscriptions</h2>
-          <p>Manage your active plans</p>
-        </div>
-        <div className="list-stack">
-          {[1, 2].map((i) => (
-            <div key={i} className="list-item">
-              <div className="skeleton" style={{ height: 20, width: '40%', marginBottom: 12 }} />
-              <div className="skeleton" style={{ height: 14, width: '70%', marginBottom: 8 }} />
-              <div className="skeleton" style={{ height: 4, width: '100%', marginTop: 16 }} />
-            </div>
-          ))}
-        </div>
-      </div>
-    );
+    return <div className="loading">Loading subscriptions...</div>;
   }
 
   if (subscriptions.length === 0) {
     return (
-      <div>
-        <div className="section-header">
-          <h2>Subscriptions</h2>
-          <p>Manage your active plans</p>
-        </div>
-        <div className="empty-state">
-          <div className="empty-state-icon">↻</div>
-          <h3>No Active Subscriptions</h3>
-          <p>Subscribe to a product to see your subscriptions here with real-time status updates.</p>
-        </div>
+      <div className="card">
+        <h2>No Active Subscriptions</h2>
+        <p>Your subscriptions will appear here after you subscribe to a product.</p>
       </div>
     );
   }
 
   return (
     <div>
-      <div className="section-header">
-        <h2>Subscriptions</h2>
-        <p>{subscriptions.length} plan{subscriptions.length !== 1 ? 's' : ''} — real-time updates</p>
-      </div>
+      <h2>My Subscriptions</h2>
+      <p style={{ color: '#666', marginBottom: '1rem' }}>
+        Real-time status updates via Convex reactivity
+      </p>
 
-      {error && (
-        <div className="error-banner">
-          <span>Error: {error.message}</span>
-        </div>
-      )}
+      {error && <div className="error">Error: {error.message}</div>}
 
-      <div className="list-stack">
-        {subscriptions.map((sub) => (
-          <div key={sub._id} className="list-item">
-            <div className="list-item-header">
-              <span className="list-item-amount">
-                Subscription {sub.creemSubscriptionId.slice(-8)}
-              </span>
-              <StatusBadge status={sub.status} />
-            </div>
-
-            <div className="list-item-meta">
-              <div className="meta-item">
-                <span className="meta-label">Product</span>
-                <span>{sub.productId}</span>
-              </div>
-              {sub.trialEnd && (
-                <div className="meta-item">
-                  <span className="meta-label">Trial ends</span>
-                  <span>
-                    {new Date(sub.trialEnd).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
-                  </span>
-                </div>
-              )}
-              {sub.canceledAt && (
-                <div className="meta-item">
-                  <span className="meta-label">Canceled</span>
-                  <span>
-                    {new Date(sub.canceledAt).toLocaleDateString('en-US', {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
-                  </span>
-                </div>
+      {subscriptions.map((subscription) => (
+        <div key={subscription._id} className="card">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'start' }}>
+            <div>
+              <h3 style={{ margin: '0 0 0.5rem 0' }}>
+                Subscription {subscription.creemSubscriptionId}
+              </h3>
+              <p style={{ margin: '0.25rem 0', color: '#666' }}>
+                Product ID: {subscription.productId}
+              </p>
+              <p style={{ margin: '0.25rem 0', color: '#666' }}>
+                Current period: {new Date(subscription.currentPeriodStart).toLocaleDateString()} -{' '}
+                {new Date(subscription.currentPeriodEnd).toLocaleDateString()}
+              </p>
+              {subscription.trialEnd && (
+                <p style={{ margin: '0.25rem 0', color: '#f59e0b' }}>
+                  Trial ends: {new Date(subscription.trialEnd).toLocaleDateString()}
+                </p>
               )}
             </div>
-
-            {/* Period progress bar */}
-            <PeriodProgress start={sub.currentPeriodStart} end={sub.currentPeriodEnd} />
-
-            {/* Cancel at period end warning */}
-            {sub.cancelAtPeriodEnd && (
-              <div className="cancel-warning">
-                Cancels at period end — {new Date(sub.currentPeriodEnd).toLocaleDateString('en-US', {
-                  month: 'short',
-                  day: 'numeric',
-                })}
-              </div>
-            )}
-
-            {/* Cancel button */}
-            {sub.status === 'active' && !sub.canceledAt && (
-              <div style={{ marginTop: 16 }}>
-                <button
-                  className="btn btn-danger"
-                  onClick={() => handleCancel(sub.creemSubscriptionId)}
-                  disabled={isLoading}
-                >
-                  {isLoading ? 'Canceling...' : 'Cancel Subscription'}
-                </button>
-              </div>
-            )}
+            <span className={getStatusBadgeClass(subscription.status)}>
+              {subscription.status.toUpperCase()}
+            </span>
           </div>
-        ))}
-      </div>
+
+          {subscription.cancelAtPeriodEnd && (
+            <p style={{ marginTop: '1rem', color: '#f59e0b' }}>
+              ⚠️ Will cancel at period end
+            </p>
+          )}
+
+          {subscription.canceledAt && (
+            <p style={{ marginTop: '1rem', color: '#666' }}>
+              Canceled on: {new Date(subscription.canceledAt).toLocaleDateString()}
+            </p>
+          )}
+
+          {subscription.status === 'active' && !subscription.canceledAt && (
+            <button
+              onClick={() => handleCancel(subscription.creemSubscriptionId)}
+              disabled={isLoading}
+              style={{
+                marginTop: '1rem',
+                backgroundColor: '#ef4444',
+                borderColor: '#ef4444',
+              }}
+            >
+              {isLoading ? 'Canceling...' : 'Cancel Subscription'}
+            </button>
+          )}
+        </div>
+      ))}
     </div>
   );
 }
