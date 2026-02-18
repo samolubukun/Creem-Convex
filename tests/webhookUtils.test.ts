@@ -1,4 +1,4 @@
-﻿/**
+/**
  * Tests for webhook utilities
  */
 
@@ -8,7 +8,7 @@ import {
   generateWebhookSignature,
   generateWebhookSignatureWithTimestamp,
 } from '../convex/webhookUtils';
-import { WebhookEvent } from '../convex/types';
+import { WebhookEvent } from '../convex/creemTypes';
 
 describe('Webhook Utils', () => {
   const secret = 'test_webhook_secret_123';
