@@ -40,7 +40,7 @@ export default function ProductList({ userEmail }: ProductListProps) {
           Products will appear here once you create them using the CREEM API.
         </p>
         <p style={{ marginTop: '1rem', fontSize: '0.875rem', color: '#666' }}>
-          💡 Use the <code>createProduct</code> action to add products to your catalog.
+          Use the <code>createProduct</code> action to add products to your catalog.
         </p>
       </div>
     );

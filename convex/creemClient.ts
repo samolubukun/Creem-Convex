@@ -171,6 +171,26 @@ export class CreemClient {
       body.success_url = request.successUrl;
     }
 
+    if (request.cancelUrl) {
+      body.cancel_url = request.cancelUrl;
+    }
+
+    if (request.customerEmail) {
+      body.customer = { email: request.customerEmail };
+    }
+
+    if (request.requestId) {
+      body.request_id = request.requestId;
+    }
+
+    if (request.discountCode) {
+      body.discount_code = request.discountCode;
+    }
+
+    if (request.units) {
+      body.units = request.units;
+    }
+
     if (request.metadata) {
       body.metadata = request.metadata;
     }

@@ -231,22 +231,23 @@ describe('Schema Coverage', () => {
   });
 
   it('should cover webhook event routing for all event types', () => {
-    // All known event types should be handled in the webhook router
+    // All known Creem event types should be handled in the webhook router
     const eventTypes = [
-      'payment.created',
-      'payment.succeeded',
-      'payment.failed',
-      'payment.refunded',
-      'subscription.created',
-      'subscription.updated',
-      'subscription.canceled',
-      'subscription.paused',
-      'subscription.resumed',
       'checkout.completed',
-      'checkout.expired',
+      'subscription.active',
+      'subscription.paid',
+      'subscription.update',
+      'subscription.canceled',
+      'subscription.scheduled_cancel',
+      'subscription.past_due',
+      'subscription.expired',
+      'subscription.trialing',
+      'subscription.paused',
+      'refund.created',
+      'dispute.created',
     ];
     eventTypes.forEach((type) => {
-      expect(type).toMatch(/^(payment|subscription|checkout)\./);
+      expect(type).toMatch(/^(checkout|subscription|refund|dispute)\./);
     });
   });
 });

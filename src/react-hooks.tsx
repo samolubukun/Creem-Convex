@@ -18,9 +18,12 @@ export function useCreemCheckout() {
   const createCheckout = async (params: {
     productId: string;
     successUrl: string;
-    cancelUrl: string;
+    cancelUrl?: string;
     userId?: string;
     customerEmail?: string;
+    requestId?: string;
+    discountCode?: string;
+    units?: number;
     metadata?: any;
   }) => {
     setIsLoading(true);

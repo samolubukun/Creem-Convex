@@ -64,6 +64,7 @@ export const processWebhookEvent = action({
 
 /**
  * Route webhook events to appropriate handlers
+ * Event types match Creem API: https://docs.creem.io/code/webhooks
  */
 async function routeWebhookEvent(
   ctx: ActionCtx,
@@ -71,57 +72,33 @@ async function routeWebhookEvent(
   payload: WebhookEvent
 ): Promise<void> {
   switch (eventType) {
-    case 'payment.created':
-    case 'payment.succeeded':
-    case 'payment.failed':
-      await handlePaymentEvent(ctx, payload);
-      break;
-
-    case 'payment.refunded':
-      await handleRefundEvent(ctx, payload);
-      break;
-
-    case 'subscription.created':
-    case 'subscription.updated':
-    case 'subscription.canceled':
-    case 'subscription.paused':
-    case 'subscription.resumed':
-      await handleSubscriptionEvent(ctx, payload);
-      break;
-
     case 'checkout.completed':
       await handleCheckoutCompleted(ctx, payload);
       break;
 
-    case 'checkout.expired':
-      await handleCheckoutExpired(ctx, payload);
+    case 'subscription.active':
+    case 'subscription.paid':
+    case 'subscription.update':
+    case 'subscription.canceled':
+    case 'subscription.scheduled_cancel':
+    case 'subscription.past_due':
+    case 'subscription.expired':
+    case 'subscription.trialing':
+    case 'subscription.paused':
+      await handleSubscriptionEvent(ctx, payload);
+      break;
+
+    case 'refund.created':
+      await handleRefundEvent(ctx, payload);
+      break;
+
+    case 'dispute.created':
+      console.warn(`Dispute event received: ${eventType}`, payload);
       break;
 
     default:
       console.warn(`Unhandled webhook event type: ${eventType}`);
   }
-}
-
-/**
- * Handle payment events
- */
-async function handlePaymentEvent(ctx: ActionCtx, event: WebhookEvent): Promise<void> {
-  const payment = event.data;
-
-  await ctx.runMutation(api.mutations.upsertPayment, {
-    creemPaymentId: payment.id,
-    creemCheckoutId: payment.checkoutId,
-    productId: payment.productId,
-    amount: payment.amount,
-    currency: payment.currency,
-    status: payment.status,
-    paymentMethod: payment.paymentMethod,
-    customerInfo: payment.customerInfo,
-    metadata: payment.metadata,
-    createdAt: payment.createdAt,
-    updatedAt: payment.updatedAt,
-    completedAt: payment.completedAt,
-  });
 }
 
 /**
@@ -175,26 +152,39 @@ async function handleSubscriptionEvent(ctx: ActionCtx, event: WebhookEvent): Pro
 
 /**
  * Handle checkout completed events
+ * This is the primary payment event in Creem — creates payment record and updates checkout status
  */
 async function handleCheckoutCompleted(ctx: ActionCtx, event: WebhookEvent): Promise<void> {
-  const checkout = event.data;
+  const data = event.data;
 
-  await ctx.runMutation(api.mutations.updateCheckoutStatus, {
-    creemCheckoutId: checkout.id,
-    status: 'completed',
-    updatedAt: checkout.updatedAt,
-  });
-}
+  // Update checkout status
+  if (data.id) {
+    await ctx.runMutation(api.mutations.updateCheckoutStatus, {
+      creemCheckoutId: data.id,
+      status: 'completed',
+      updatedAt: data.updated_at ? new Date(data.updated_at).getTime() : Date.now(),
+    });
+  }
 
-/**
- * Handle checkout expired events
- */
-async function handleCheckoutExpired(ctx: ActionCtx, event: WebhookEvent): Promise<void> {
-  const checkout = event.data;
-
-  await ctx.runMutation(api.mutations.updateCheckoutStatus, {
-    creemCheckoutId: checkout.id,
-    status: 'expired',
-    updatedAt: checkout.updatedAt,
-  });
+  // Upsert payment if payment data is present
+  if (data.order_id || data.amount !== undefined) {
+    await ctx.runMutation(api.mutations.upsertPayment, {
+      creemPaymentId: data.order_id || data.id,
+      creemCheckoutId: data.id,
+      productId: data.product_id || data.productId,
+      amount: data.amount ?? 0,
+      currency: data.currency ?? 'usd',
+      status: 'succeeded',
+      paymentMethod: data.payment_method,
+      customerInfo: data.customer ? {
+        name: data.customer.name,
+        email: data.customer.email,
+        phone: data.customer.phone,
+      } : undefined,
+      metadata: data.metadata,
+      createdAt: data.created_at ? new Date(data.created_at).getTime() : Date.now(),
+      updatedAt: data.updated_at ? new Date(data.updated_at).getTime() : Date.now(),
+      completedAt: Date.now(),
+    });
+  }
 }

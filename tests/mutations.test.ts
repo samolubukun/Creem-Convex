@@ -425,7 +425,7 @@ describe('Mutation Handlers', () => {
       const { ctx } = createMockMutationCtx();
       const args = {
         creemEventId: 'evt_123',
-        eventType: 'payment.succeeded',
+        eventType: 'checkout.completed',
         payload: { test: true },
         processed: false,
         createdAt: Date.now(),

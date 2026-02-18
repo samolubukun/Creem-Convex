@@ -188,22 +188,23 @@ describe('Type Definitions', () => {
   describe('WebhookEventType', () => {
     it('should accept valid webhook event types', () => {
       const validTypes: WebhookEventType[] = [
-        'payment.created',
-        'payment.succeeded',
-        'payment.failed',
-        'payment.refunded',
-        'subscription.created',
-        'subscription.updated',
-        'subscription.canceled',
-        'subscription.paused',
-        'subscription.resumed',
         'checkout.completed',
-        'checkout.expired',
+        'subscription.active',
+        'subscription.paid',
+        'subscription.update',
+        'subscription.canceled',
+        'subscription.scheduled_cancel',
+        'subscription.past_due',
+        'subscription.expired',
+        'subscription.trialing',
+        'subscription.paused',
+        'refund.created',
+        'dispute.created',
       ];
 
       validTypes.forEach((type) => {
         expect(typeof type).toBe('string');
-        expect(type).toMatch(/^(payment|subscription|checkout)\./);
+        expect(type).toMatch(/^(checkout|subscription|refund|dispute)\./);
       });
     });
   });
@@ -212,7 +213,7 @@ describe('Type Definitions', () => {
     it('should create valid webhook event object', () => {
       const event: WebhookEvent<CreemPayment> = {
         id: 'evt_123',
-        type: 'payment.succeeded',
+        type: 'checkout.completed',
         data: {
           id: 'pay_123',
           productId: 'prod_123',
@@ -225,7 +226,7 @@ describe('Type Definitions', () => {
         createdAt: Date.now(),
       };
 
-      expect(event.type).toBe('payment.succeeded');
+      expect(event.type).toBe('checkout.completed');
       expect(event.data.status).toBe('succeeded');
     });
   });

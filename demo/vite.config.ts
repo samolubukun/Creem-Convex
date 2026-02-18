@@ -9,4 +9,6 @@ export default defineConfig({
       'creem-convex': path.resolve(__dirname, '../src/index.ts'),
     },
   },
+  // SPA fallback: serve index.html for /success and /cancel routes
+  appType: 'spa',
 });

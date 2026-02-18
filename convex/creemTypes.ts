@@ -116,19 +116,20 @@ export interface CreemRefund {
   updatedAt: number;
 }
 
-// Webhook event types
+// Webhook event types (matches Creem API: https://docs.creem.io/code/webhooks)
 export type WebhookEventType =
-  | 'payment.created'
-  | 'payment.succeeded'
-  | 'payment.failed'
-  | 'payment.refunded'
-  | 'subscription.created'
-  | 'subscription.updated'
-  | 'subscription.canceled'
-  | 'subscription.paused'
-  | 'subscription.resumed'
   | 'checkout.completed'
-  | 'checkout.expired';
+  | 'subscription.active'
+  | 'subscription.paid'
+  | 'subscription.canceled'
+  | 'subscription.scheduled_cancel'
+  | 'subscription.past_due'
+  | 'subscription.expired'
+  | 'subscription.update'
+  | 'subscription.trialing'
+  | 'subscription.paused'
+  | 'refund.created'
+  | 'dispute.created';
 
 // Webhook event structure
 export interface WebhookEvent<T = any> {
@@ -152,9 +153,12 @@ export interface CreateProductRequest {
 export interface CreateCheckoutRequest {
   productId: string;
   successUrl: string;
-  cancelUrl: string;
+  cancelUrl?: string;
   customerId?: string;
   customerEmail?: string;
+  requestId?: string;
+  discountCode?: string;
+  units?: number;
   metadata?: Record<string, any>;
   expiresInMinutes?: number;
 }

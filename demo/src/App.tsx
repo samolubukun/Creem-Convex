@@ -1,85 +1,142 @@
-import { useState } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import ProductList from './components/ProductList';
 import PaymentList from './components/PaymentList';
 import SubscriptionList from './components/SubscriptionList';
+import SuccessPage from './components/SuccessPage';
+import CancelPage from './components/CancelPage';
 
-type Tab = 'products' | 'payments' | 'subscriptions';
+type Page = 'main' | 'success' | 'cancel';
 
-const NAV_ITEMS: { key: Tab; label: string; icon: string }[] = [
-  { key: 'products', label: 'Products', icon: '◈' },
-  { key: 'payments', label: 'Payments', icon: '↗' },
-  { key: 'subscriptions', label: 'Subscriptions', icon: '↻' },
-];
+function usePageRoute(): {
+  page: Page;
+  params: URLSearchParams;
+  navigateTo: (page: Page) => void;
+} {
+  const [page, setPage] = useState<Page>(() => {
+    const path = window.location.pathname;
+    if (path === '/success') return 'success';
+    if (path === '/cancel') return 'cancel';
+    return 'main';
+  });
+
+  const params = useMemo(() => new URLSearchParams(window.location.search), []);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const path = window.location.pathname;
+      if (path === '/success') setPage('success');
+      else if (path === '/cancel') setPage('cancel');
+      else setPage('main');
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
+  const navigateTo = (target: Page) => {
+    const url = target === 'main' ? '/' : `/${target}`;
+    window.history.pushState({}, '', url);
+    setPage(target);
+  };
+
+  return { page, params, navigateTo };
+}
 
 function App() {
-  const [activeTab, setActiveTab] = useState<Tab>('products');
+  const { page, params, navigateTo } = usePageRoute();
+  const [activeTab, setActiveTab] = useState<'products' | 'payments' | 'subscriptions'>('products');
   const [userEmail, setUserEmail] = useState('demo@example.com');
 
+  // Show success page after checkout redirect
+  if (page === 'success') {
+    return (
+      <SuccessPage
+        checkoutId={params.get('checkout_id')}
+        orderId={params.get('order_id')}
+        customerId={params.get('customer_id')}
+        productId={params.get('product_id')}
+        subscriptionId={params.get('subscription_id')}
+        requestId={params.get('request_id')}
+        onBack={() => navigateTo('main')}
+      />
+    );
+  }
+
+  // Show cancel page after checkout cancellation
+  if (page === 'cancel') {
+    return <CancelPage onBack={() => navigateTo('main')} />;
+  }
+
   return (
-    <div className="app-layout">
-      {/* Header */}
-      <header className="app-header">
-        <div className="header-top">
-          <div className="header-brand">
-            <div className="brand-icon">C</div>
-            <div className="brand-text">
-              <h1>Convex <span>× CREEM</span></h1>
-              <p>Real-time payment integration</p>
-            </div>
-          </div>
-          <div className="header-badge">
-            <span className="dot" />
-            Live — Convex Reactive
-          </div>
-        </div>
-        <div className="email-bar">
-          <label htmlFor="email">Customer Email</label>
+    <div className="container">
+      <header>
+        <h1>Convex CREEM Demo</h1>
+        <p>A complete payment integration with real-time updates</p>
+        
+        <div className="card">
+          <label htmlFor="email">Your Email: </label>
           <input
             id="email"
             type="email"
             value={userEmail}
             onChange={(e) => setUserEmail(e.target.value)}
             placeholder="your@email.com"
+            style={{
+              padding: '0.5rem',
+              borderRadius: '4px',
+              border: '1px solid #333',
+              background: '#1a1a1a',
+              color: 'white',
+              marginLeft: '0.5rem',
+            }}
           />
         </div>
       </header>
 
-      {/* Navigation */}
-      <nav className="nav-tabs">
-        {NAV_ITEMS.map((item) => (
-          <button
-            key={item.key}
-            className={`nav-tab ${activeTab === item.key ? 'active' : ''}`}
-            onClick={() => setActiveTab(item.key)}
-          >
-            <span className="nav-icon">{item.icon}</span>
-            <span>{item.label}</span>
-          </button>
-        ))}
+      <nav style={{ margin: '2rem 0' }}>
+        <button
+          onClick={() => setActiveTab('products')}
+          style={{
+            marginRight: '1rem',
+            backgroundColor: activeTab === 'products' ? '#646cff' : undefined,
+          }}
+        >
+          Products
+        </button>
+        <button
+          onClick={() => setActiveTab('payments')}
+          style={{
+            marginRight: '1rem',
+            backgroundColor: activeTab === 'payments' ? '#646cff' : undefined,
+          }}
+        >
+          My Payments
+        </button>
+        <button
+          onClick={() => setActiveTab('subscriptions')}
+          style={{
+            backgroundColor: activeTab === 'subscriptions' ? '#646cff' : undefined,
+          }}
+        >
+          My Subscriptions
+        </button>
       </nav>
 
-      {/* Content */}
-      <main className="content-area" key={activeTab}>
+      <main>
         {activeTab === 'products' && <ProductList userEmail={userEmail} />}
         {activeTab === 'payments' && <PaymentList userEmail={userEmail} />}
         {activeTab === 'subscriptions' && <SubscriptionList userEmail={userEmail} />}
       </main>
 
-      {/* Footer */}
-      <footer className="app-footer">
-        <div className="footer-links">
+      <footer style={{ marginTop: '4rem', textAlign: 'center', color: '#666' }}>
+        <p>Built with Convex + CREEM</p>
+        <p>
           <a href="https://docs.convex.dev" target="_blank" rel="noopener noreferrer">
             Convex Docs
           </a>
+          {' | '}
           <a href="https://docs.creem.io" target="_blank" rel="noopener noreferrer">
             CREEM Docs
           </a>
-          <a href="https://github.com" target="_blank" rel="noopener noreferrer">
-            GitHub
-          </a>
-        </div>
-        <p className="footer-credit">
-          Built with Convex real-time backend + CREEM payments
         </p>
       </footer>
     </div>

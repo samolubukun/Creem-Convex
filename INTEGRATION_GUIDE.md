@@ -333,16 +333,17 @@ Find your deployment URL in the Convex dashboard.
 4. Enter your webhook URL: `https://your-deployment.convex.site/creem-webhook`
 5. Select events to listen for:
    - `checkout.completed`
-   - `checkout.expired`
-   - `payment.created`
-   - `payment.succeeded`
-   - `payment.failed`
-   - `payment.refunded`
-   - `subscription.created`
-   - `subscription.updated`
+   - `subscription.active`
+   - `subscription.paid`
+   - `subscription.update`
    - `subscription.canceled`
+   - `subscription.scheduled_cancel`
+   - `subscription.past_due`
+   - `subscription.expired`
+   - `subscription.trialing`
    - `subscription.paused`
-   - `subscription.resumed`
+   - `refund.created`
+   - `dispute.created`
 6. Save the webhook endpoint
 
 ### 3. Verify Webhook

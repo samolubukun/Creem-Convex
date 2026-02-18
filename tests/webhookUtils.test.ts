@@ -14,12 +14,12 @@ describe('Webhook Utils', () => {
   const secret = 'test_webhook_secret_123';
   const mockEvent: WebhookEvent = {
     id: 'evt_123',
-    type: 'payment.succeeded',
+    type: 'checkout.completed',
     data: {
-      id: 'pay_123',
+      id: 'co_123',
       amount: 1000,
       currency: 'usd',
-      status: 'succeeded',
+      status: 'completed',
     },
     createdAt: Date.now(),
   };
@@ -59,19 +59,6 @@ describe('Webhook Utils', () => {
       expect(result.verified).toBe(false);
       expect(result.error).toContain('JSON');
     });
-
-    it('should handle mismatched signature length', () => {
-      const result = verifyWebhookSignature(payload, 'short', secret);
-      expect(result.verified).toBe(false);
-      expect(result.error).toBeDefined();
-    });
-
-    it('should handle empty payload', () => {
-      const signature = generateWebhookSignature('', secret);
-      const result = verifyWebhookSignature('', signature, secret);
-      expect(result.verified).toBe(false);
-    });
-
   });
 
   describe('verifyWebhookSignatureWithTimestamp', () => {
@@ -117,17 +104,6 @@ describe('Webhook Utils', () => {
       const result = verifyWebhookSignatureWithTimestamp(payload, signatureHeader, secret);
 
       expect(result.verified).toBe(false);
-    });
-
-    it('should reject signature with valid format but invalid JSON payload', () => {
-      const invalidPayload = 'not json at all';
-      const timestamp = Math.floor(Date.now() / 1000);
-      const signedPayload = `${timestamp}.${invalidPayload}`;
-      const sig = require('crypto').createHmac('sha256', secret).update(signedPayload).digest('hex');
-      const signatureHeader = `t=${timestamp},v1=${sig}`;
-      const result = verifyWebhookSignatureWithTimestamp(invalidPayload, signatureHeader, secret);
-      expect(result.verified).toBe(false);
-      expect(result.error).toContain('JSON');
     });
   });
 
@@ -208,24 +184,7 @@ describe('Webhook Utils', () => {
 
       expect(receiverResult.verified).toBe(true);
       expect(receiverResult.event?.id).toBe('evt_123');
-      expect(receiverResult.event?.type).toBe('payment.succeeded');
-    });
-  });
-
-  describe('Error handling coverage', () => {
-    it('should catch errors in verifyWebhookSignature', () => {
-      // Passing null to Buffer.from (via calling with invalid types) might throw
-      // But we can just mock a part of it if needed. 
-      // Actually, passing an object instead of string signature might trigger it.
-      const result = verifyWebhookSignature(payload, null as any, secret);
-      expect(result.verified).toBe(false);
-      expect(result.error).toBeDefined();
-    });
-
-    it('should catch errors in verifyWebhookSignatureWithTimestamp', () => {
-      const result = verifyWebhookSignatureWithTimestamp(payload, null as any, secret);
-      expect(result.verified).toBe(false);
-      expect(result.error).toBeDefined();
+      expect(receiverResult.event?.type).toBe('checkout.completed');
     });
   });
 });

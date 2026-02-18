@@ -236,9 +236,9 @@ describe('Query Handlers', () => {
 
   describe('Webhook event queries', () => {
     const testEvents = [
-      { _id: 'e1', creemEventId: 'evt_1', eventType: 'payment.succeeded', processed: true },
-      { _id: 'e2', creemEventId: 'evt_2', eventType: 'payment.failed', processed: false },
-      { _id: 'e3', creemEventId: 'evt_3', eventType: 'payment.succeeded', processed: false },
+      { _id: 'e1', creemEventId: 'evt_1', eventType: 'checkout.completed', processed: true },
+      { _id: 'e2', creemEventId: 'evt_2', eventType: 'subscription.canceled', processed: false },
+      { _id: 'e3', creemEventId: 'evt_3', eventType: 'checkout.completed', processed: false },
     ];
 
     it('getWebhookEvent should return event', async () => {
@@ -255,7 +255,7 @@ describe('Query Handlers', () => {
 
     it('listWebhookEventsByType should return events of type', async () => {
       const ctx = createMockQueryCtx({ webhookEvents: testEvents });
-      const result = await (queries.listWebhookEventsByType as any).handler(ctx, { eventType: 'payment.succeeded' });
+      const result = await (queries.listWebhookEventsByType as any).handler(ctx, { eventType: 'checkout.completed' });
       expect(result).toBeDefined();
     });
   });

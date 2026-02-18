@@ -1,3 +1,4 @@
+
 # Convex CREEM Integration
 
 A full TypeScript (strict mode) Convex integration for [CREEM](https://creem.io) payment processing — webhooks, real-time updates, and React hooks included.
@@ -144,15 +145,18 @@ The webhook handler at `convex/http.ts` automatically processes these CREEM even
 
 | Event | What It Does |
 |---|---|
-| `checkout.completed` | Updates checkout status, stores payment |
-| `payment.completed` | Upserts payment record |
+| `checkout.completed` | Updates checkout status, stores payment record |
 | `subscription.active` | Creates/updates subscription |
-| `subscription.updated` | Updates subscription details |
+| `subscription.paid` | Updates subscription after payment |
+| `subscription.update` | Updates subscription details |
 | `subscription.canceled` | Marks subscription as canceled |
+| `subscription.scheduled_cancel` | Marks subscription for period-end cancellation |
 | `subscription.past_due` | Marks subscription as past due |
+| `subscription.expired` | Marks subscription as expired |
+| `subscription.trialing` | Marks subscription as trialing |
 | `subscription.paused` | Marks subscription as paused |
-| `subscription.trial_start` | Marks subscription as trialing |
-| `payment.refunded` | Updates payment status to refunded |
+| `refund.created` | Stores refund and updates payment status |
+| `dispute.created` | Logs dispute event |
 
 All events are logged in the `webhookEvents` table with idempotency protection.
 

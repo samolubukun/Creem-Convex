@@ -80,7 +80,7 @@ export default function SubscriptionList({ userEmail }: SubscriptionListProps) {
 
           {subscription.cancelAtPeriodEnd && (
             <p style={{ marginTop: '1rem', color: '#f59e0b' }}>
-              ⚠️ Will cancel at period end
+              Will cancel at period end
             </p>
           )}
 

@@ -33,17 +33,18 @@ describe('Webhook Event Processing', () => {
 
       const result = await handler(mockCtx, {
         eventId: 'evt_new',
-        eventType: 'payment.succeeded',
+        eventType: 'checkout.completed',
         payload: {
-          type: 'payment.succeeded',
+          type: 'checkout.completed',
           data: {
-            id: 'pay_123',
-            productId: 'prod_123',
+            id: 'co_123',
+            order_id: 'ord_123',
+            product_id: 'prod_123',
             amount: 1000,
             currency: 'usd',
-            status: 'succeeded',
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
+            status: 'completed',
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
           },
         },
       });
@@ -64,30 +65,31 @@ describe('Webhook Event Processing', () => {
       const handler = (webhooks.processWebhookEvent as any).handler;
       const result = await handler(mockCtx, {
         eventId: 'evt_old',
-        eventType: 'payment.succeeded',
+        eventType: 'checkout.completed',
         payload: {},
       });
 
       expect(result).toEqual({ skipped: true, reason: 'already_processed' });
     });
 
-    it('should handle payment.created events', async () => {
+    it('should handle checkout.completed events', async () => {
       const mockCtx = createMockActionCtx();
       const handler = (webhooks.processWebhookEvent as any).handler;
 
       await handler(mockCtx, {
-        eventId: 'evt_pay_created',
-        eventType: 'payment.created',
+        eventId: 'evt_co_complete',
+        eventType: 'checkout.completed',
         payload: {
-          type: 'payment.created',
+          type: 'checkout.completed',
           data: {
-            id: 'pay_123',
-            productId: 'prod_123',
+            id: 'co_123',
+            order_id: 'ord_123',
+            product_id: 'prod_123',
             amount: 1000,
             currency: 'usd',
-            status: 'pending',
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
+            customer: { email: 'test@example.com' },
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
           },
         },
       });
@@ -95,39 +97,15 @@ describe('Webhook Event Processing', () => {
       expect(mockCtx.runMutation).toHaveBeenCalled();
     });
 
-    it('should handle payment.failed events', async () => {
-      const mockCtx = createMockActionCtx();
-      const handler = (webhooks.processWebhookEvent as any).handler;
-
-      await handler(mockCtx, {
-        eventId: 'evt_pay_failed',
-        eventType: 'payment.failed',
-        payload: {
-          type: 'payment.failed',
-          data: {
-            id: 'pay_123',
-            productId: 'prod_123',
-            amount: 1000,
-            currency: 'usd',
-            status: 'failed',
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
-          },
-        },
-      });
-
-      expect(mockCtx.runMutation).toHaveBeenCalled();
-    });
-
-    it('should handle payment.refunded events', async () => {
+    it('should handle refund.created events', async () => {
       const mockCtx = createMockActionCtx();
       const handler = (webhooks.processWebhookEvent as any).handler;
 
       await handler(mockCtx, {
         eventId: 'evt_refund',
-        eventType: 'payment.refunded',
+        eventType: 'refund.created',
         payload: {
-          type: 'payment.refunded',
+          type: 'refund.created',
           data: {
             id: 'ref_123',
             paymentId: 'pay_123',
@@ -143,16 +121,16 @@ describe('Webhook Event Processing', () => {
       expect(mockCtx.runMutation).toHaveBeenCalled();
     });
 
-    it('should handle subscription.created events', async () => {
+    it('should handle subscription.active events', async () => {
       const mockCtx = createMockActionCtx();
       const handler = (webhooks.processWebhookEvent as any).handler;
       const now = Date.now();
 
       await handler(mockCtx, {
-        eventId: 'evt_sub_created',
-        eventType: 'subscription.created',
+        eventId: 'evt_sub_active',
+        eventType: 'subscription.active',
         payload: {
-          type: 'subscription.created',
+          type: 'subscription.active',
           data: {
             id: 'sub_123',
             productId: 'prod_123',
@@ -169,16 +147,16 @@ describe('Webhook Event Processing', () => {
       expect(mockCtx.runMutation).toHaveBeenCalled();
     });
 
-    it('should handle subscription.updated events', async () => {
+    it('should handle subscription.update events', async () => {
       const mockCtx = createMockActionCtx();
       const handler = (webhooks.processWebhookEvent as any).handler;
       const now = Date.now();
 
       await handler(mockCtx, {
-        eventId: 'evt_sub_updated',
-        eventType: 'subscription.updated',
+        eventId: 'evt_sub_update',
+        eventType: 'subscription.update',
         payload: {
-          type: 'subscription.updated',
+          type: 'subscription.update',
           data: {
             id: 'sub_123',
             productId: 'prod_123',
@@ -248,16 +226,16 @@ describe('Webhook Event Processing', () => {
       expect(mockCtx.runMutation).toHaveBeenCalled();
     });
 
-    it('should handle subscription.resumed events', async () => {
+    it('should handle subscription.paid events', async () => {
       const mockCtx = createMockActionCtx();
       const handler = (webhooks.processWebhookEvent as any).handler;
       const now = Date.now();
 
       await handler(mockCtx, {
-        eventId: 'evt_sub_resumed',
-        eventType: 'subscription.resumed',
+        eventId: 'evt_sub_paid',
+        eventType: 'subscription.paid',
         payload: {
-          type: 'subscription.resumed',
+          type: 'subscription.paid',
           data: {
             id: 'sub_123',
             productId: 'prod_123',
@@ -274,7 +252,7 @@ describe('Webhook Event Processing', () => {
       expect(mockCtx.runMutation).toHaveBeenCalled();
     });
 
-    it('should handle checkout.completed events', async () => {
+    it('should handle checkout.completed events with payment data', async () => {
       const mockCtx = createMockActionCtx();
       const handler = (webhooks.processWebhookEvent as any).handler;
 
@@ -285,7 +263,12 @@ describe('Webhook Event Processing', () => {
           type: 'checkout.completed',
           data: {
             id: 'co_123',
-            updatedAt: Date.now(),
+            order_id: 'ord_123',
+            product_id: 'prod_123',
+            amount: 2999,
+            currency: 'usd',
+            customer: { email: 'user@example.com', name: 'Test User' },
+            updated_at: new Date().toISOString(),
           },
         },
       });
@@ -293,23 +276,22 @@ describe('Webhook Event Processing', () => {
       expect(mockCtx.runMutation).toHaveBeenCalled();
     });
 
-    it('should handle checkout.expired events', async () => {
+    it('should handle dispute.created events gracefully', async () => {
       const mockCtx = createMockActionCtx();
       const handler = (webhooks.processWebhookEvent as any).handler;
 
-      await handler(mockCtx, {
-        eventId: 'evt_co_expired',
-        eventType: 'checkout.expired',
+      const result = await handler(mockCtx, {
+        eventId: 'evt_dispute',
+        eventType: 'dispute.created',
         payload: {
-          type: 'checkout.expired',
+          type: 'dispute.created',
           data: {
-            id: 'co_456',
-            updatedAt: Date.now(),
+            id: 'dsp_123',
           },
         },
       });
 
-      expect(mockCtx.runMutation).toHaveBeenCalled();
+      expect(result).toEqual({ success: true });
     });
 
     it('should handle unknown event types gracefully', async () => {
@@ -344,17 +326,17 @@ describe('Webhook Event Processing', () => {
 
       await expect(handler(mockCtx, {
         eventId: 'evt_error',
-        eventType: 'payment.succeeded',
+        eventType: 'checkout.completed',
         payload: {
-          type: 'payment.succeeded',
+          type: 'checkout.completed',
           data: {
-            id: 'pay_123',
-            productId: 'prod_123',
+            id: 'co_123',
+            order_id: 'ord_123',
+            product_id: 'prod_123',
             amount: 1000,
             currency: 'usd',
-            status: 'succeeded',
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
           },
         },
       })).rejects.toThrow('DB write failed');
@@ -375,17 +357,17 @@ describe('Webhook Event Processing', () => {
 
       await expect(handler(mockCtx, {
         eventId: 'evt_str_error',
-        eventType: 'payment.succeeded',
+        eventType: 'checkout.completed',
         payload: {
-          type: 'payment.succeeded',
+          type: 'checkout.completed',
           data: {
-            id: 'pay_123',
-            productId: 'prod_123',
+            id: 'co_456',
+            order_id: 'ord_456',
+            product_id: 'prod_123',
             amount: 1000,
             currency: 'usd',
-            status: 'succeeded',
-            createdAt: Date.now(),
-            updatedAt: Date.now(),
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
           },
         },
       })).rejects.toBe('string_error');
