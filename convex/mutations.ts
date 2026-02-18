@@ -61,7 +61,7 @@ export const upsertProductByCreemId = mutation({
       .first();
 
     if (existing) {
-      const { creemProductId, ...updates } = args;
+      const { creemProductId: _cpId, ...updates } = args;
       await ctx.db.patch(existing._id, updates);
       return existing._id;
     } else {
@@ -99,7 +99,7 @@ export const updateProduct = mutation({
       throw new Error(`Product ${args.creemProductId} not found`);
     }
 
-    const { creemProductId, ...updates } = args;
+    const { creemProductId: _cpId2, ...updates } = args;
     await ctx.db.patch(product._id, updates);
     return product._id;
   },
@@ -188,7 +188,7 @@ export const upsertPayment = mutation({
       .first();
 
     if (existing) {
-      const { creemPaymentId, ...updates } = args;
+      const { creemPaymentId: _cpmId, ...updates } = args;
       await ctx.db.patch(existing._id, updates);
       return existing._id;
     } else {
@@ -261,7 +261,7 @@ export const upsertSubscription = mutation({
       .first();
 
     if (existing) {
-      const { creemSubscriptionId, ...updates } = args;
+      const { creemSubscriptionId: _csId, ...updates } = args;
       await ctx.db.patch(existing._id, updates);
       return existing._id;
     } else {
@@ -296,7 +296,7 @@ export const updateSubscription = mutation({
       .first();
 
     if (subscription) {
-      const { creemSubscriptionId, ...updates } = args;
+      const { creemSubscriptionId: _csId2, ...updates } = args;
       await ctx.db.patch(subscription._id, updates);
     }
   },

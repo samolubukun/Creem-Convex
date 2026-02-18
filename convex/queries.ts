@@ -63,7 +63,7 @@ export const listPaymentsByUser = query({
     status: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    let query = ctx.db
+    const query = ctx.db
       .query('payments')
       .withIndex('by_user', (q) => q.eq('userId', args.userId));
 
@@ -83,7 +83,7 @@ export const listPaymentsByEmail = query({
     status: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    let query = ctx.db
+    const query = ctx.db
       .query('payments')
       .withIndex('by_email', (q) => q.eq('email', args.email));
 
@@ -142,7 +142,7 @@ export const listSubscriptionsByUser = query({
     status: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    let query = ctx.db
+    const query = ctx.db
       .query('subscriptions')
       .withIndex('by_user', (q) => q.eq('userId', args.userId));
 
@@ -162,7 +162,7 @@ export const listSubscriptionsByEmail = query({
     status: v.optional(v.string()),
   },
   handler: async (ctx, args) => {
-    let query = ctx.db
+    const query = ctx.db
       .query('subscriptions')
       .withIndex('by_email', (q) => q.eq('email', args.email));
 
