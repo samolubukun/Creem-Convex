@@ -40,7 +40,7 @@ jobs:
       with:
         file: ./coverage/coverage-final.json
         flags: unittests
-        name: codecov-convex-creem
+        name: codecov-creem-convex
 
   build:
     runs-on: ubuntu-latest

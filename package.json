@@ -1,5 +1,5 @@
 {
-  "name": "convex-creem",
+  "name": "creem-convex",
   "version": "1.0.0",
   "description": "Convex integration for CREEM payments with webhooks, real-time updates, and React hooks",
   "main": "dist/index.js",

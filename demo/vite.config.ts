@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   resolve: {
     alias: {
-      'convex-creem': path.resolve(__dirname, '../src/index.ts'),
+      'creem-convex': path.resolve(__dirname, '../src/index.ts'),
     },
   },
 });

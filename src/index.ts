@@ -1,5 +1,5 @@
 /**
- * Main exports for convex-creem integration
+ * Main exports for creem-convex integration
  */
 
 // React hooks

@@ -55,10 +55,10 @@ Copy the CREEM integration files to your Convex directory:
 
 ```bash
 # Option 1: Copy from node_modules
-cp -r node_modules/convex-creem/convex/* convex/
+cp -r node_modules/creem-convex/convex/* convex/
 
 # Option 2: If using the source repository
-cp -r path/to/convex-creem/convex/* convex/
+cp -r path/to/creem-convex/convex/* convex/
 ```
 
 Your `convex/` directory should now include:
@@ -92,7 +92,7 @@ export default defineSchema({
     // ... your user fields
   }),
 
-  // CREEM tables (from convex-creem)
+  // CREEM tables (from creem-convex)
   products: defineTable({
     // ... CREEM product fields
   }).index('by_creem_id', ['creemProductId']),
