@@ -63,9 +63,10 @@ cp -r path/to/convex-creem/convex/* convex/
 
 Your `convex/` directory should now include:
 - `schema.ts` - Database schema
-- `types.ts` - TypeScript types
+- `creemTypes.ts` - TypeScript types
 - `creemClient.ts` - CREEM API client
-- `webhookUtils.ts` - Webhook verification
+- `webhookUtils.ts` - Webhook signature verification utilities
+- `webhookVerify.ts` - Webhook verification action
 - `products.ts` - Product actions
 - `checkouts.ts` - Checkout actions
 - `subscriptions.ts` - Subscription actions
@@ -73,6 +74,8 @@ Your `convex/` directory should now include:
 - `mutations.ts` - Database mutations
 - `webhooks.ts` - Webhook event processing
 - `http.ts` - HTTP endpoints
+- `syncProducts.ts` - Sync products from CREEM API
+- `clearData.ts` - Clear database data
 
 ### 2. Update Your Schema
 
@@ -125,28 +128,11 @@ VITE_CONVEX_URL=https://your-deployment.convex.cloud
 
 Get your Convex URL from the dashboard after running `npx convex dev`.
 
-### 3. Sync Your Products
-
-Instead of creating products manually, it's recommended to synchronize your existing product catalog from CREEM:
-
-```bash
-# Register functions
-npx convex dev --once
-
-# Run the sync action
-npx convex run syncProducts
-```
-
-This will:
-- Fetch all products from your CREEM dashboard
-- Store them in the Convex `products` table
-- Handle test/production environments automatically
-
 ## Backend Integration
 
-### 1. Create Products (Optional)
+### 1. Create Products
 
-If you prefer to create products programmatically:
+Use the Convex dashboard or create a setup script:
 
 ```typescript
 // convex/seedProducts.ts
@@ -164,7 +150,7 @@ export default action(async (ctx) => {
   });
 
   // Create a subscription product
-  await ctx.runAction(api.creem.products.createProduct, {
+  await ctx.runAction(api.products.createProduct, {
     name: 'Monthly Subscription',
     description: 'Billed monthly',
     price: 999, // $9.99 per month
@@ -189,7 +175,7 @@ import { query } from './_generated/server';
 import { api } from './_generated/api';
 
 export const getAvailableProducts = query(async (ctx) => {
-  return await ctx.runQuery(api.creem.queries.listAllProducts, {
+  return await ctx.runQuery(api.queries.listAllProducts, {
     activeOnly: true,
   });
 });
@@ -225,7 +211,7 @@ ReactDOM.createRoot(document.getElementById('root')!).render(
 
 ```tsx
 // src/components/ProductCatalog.tsx
-import { useProducts, useCreemCheckout } from 'convex-creem';
+import { useProducts, useCreemCheckout } from '../src/react-hooks';
 
 export function ProductCatalog() {
   const products = useProducts(true); // Only active products
@@ -268,7 +254,7 @@ export function ProductCatalog() {
 
 ```tsx
 // src/components/PaymentStatus.tsx
-import { usePaymentStatus } from 'convex-creem';
+import { usePaymentStatus } from '../src/react-hooks';
 
 export function PaymentStatus({ paymentId }: { paymentId: string }) {
   const payment = usePaymentStatus(paymentId);
@@ -281,7 +267,7 @@ export function PaymentStatus({ paymentId }: { paymentId: string }) {
       <p>Status: {payment.status}</p>
       <p>Amount: ${(payment.amount / 100).toFixed(2)}</p>
       {payment.status === 'succeeded' && (
-        <p>✅ Payment successful!</p>
+        <p>Payment successful!</p>
       )}
     </div>
   );
@@ -292,7 +278,7 @@ export function PaymentStatus({ paymentId }: { paymentId: string }) {
 
 ```tsx
 // src/components/Subscriptions.tsx
-import { useUserSubscriptions, useManageSubscription } from 'convex-creem';
+import { useUserSubscriptions, useManageSubscription } from '../src/react-hooks';
 
 export function Subscriptions({ userId }: { userId: string }) {
   const subscriptions = useUserSubscriptions(userId);
@@ -346,12 +332,17 @@ Find your deployment URL in the Convex dashboard.
 3. Click "Add Endpoint"
 4. Enter your webhook URL: `https://your-deployment.convex.site/creem-webhook`
 5. Select events to listen for:
+   - `checkout.completed`
+   - `checkout.expired`
+   - `payment.created`
    - `payment.succeeded`
    - `payment.failed`
+   - `payment.refunded`
    - `subscription.created`
    - `subscription.updated`
    - `subscription.canceled`
-   - `checkout.completed`
+   - `subscription.paused`
+   - `subscription.resumed`
 6. Save the webhook endpoint
 
 ### 3. Verify Webhook
@@ -534,14 +525,14 @@ const { createCheckout, isLoading } = useCreemCheckout();
 
 ## Next Steps
 
-- Read the [API Reference](./README.md#api-reference)
+- Read the [API Reference](./API_REFERENCE.md)
 - Explore the [Demo Application](./demo)
 - Join the [Community Discord](#)
 - Check out [Advanced Patterns](#)
 
 ## Support
 
-- [GitHub Issues](https://github.com/yourusername/convex-creem/issues)
+- [GitHub Issues](https://github.com/samolubukun/Creem-Convex/issues)
 - [Convex Discord](https://convex.dev/community)
 - [CREEM Support](https://creem.io/support)
 

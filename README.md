@@ -175,7 +175,6 @@ convex/                     # Convex backend
 ├── creemClient.ts          # CREEM API HTTP client
 ├── creemTypes.ts           # All TypeScript types
 ├── syncProducts.ts         # Sync products from CREEM API
-├── seedMock.ts             # Seed mock data for development
 └── _generated/             # Convex auto-generated files
 
 src/
