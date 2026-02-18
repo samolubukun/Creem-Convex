@@ -7,3 +7,9 @@ coverage/
 .convex/
 *.tsbuildinfo
 .DS_Store
+
+# Compiled output in convex/ (source is .ts)
+convex/*.js
+convex/*.d.ts
+convex/*.d.ts.map
+!convex/_generated/

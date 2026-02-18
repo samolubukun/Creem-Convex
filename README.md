@@ -1,151 +1,215 @@
 # Convex CREEM Integration
 
-A drop-in Convex integration for [CREEM](https://creem.io) payment processing — with real-time webhooks, React hooks, and full TypeScript support.
+A full TypeScript (strict mode) Convex integration for [CREEM](https://creem.io) payment processing — webhooks, real-time updates, and React hooks included.
 
 ## Features
 
-- **Real-time updates** — Convex reactivity delivers instant payment/subscription status changes
-- **React hooks** — `useCreemCheckout`, `usePaymentStatus`, `useSubscriptions`, and more
-- **Secure webhooks** — HMAC-SHA256 signature verification via `creem-signature` header
-- **Complete payment flow** — checkouts, products, subscriptions, refunds
-- **Database schema** — pre-built tables for payment/subscription state
-- **TypeScript strict mode** — full type safety matching the CREEM API
-- **94%+ test coverage** — comprehensive unit tests
+- 📘 **Full TypeScript** — Strict mode, zero `any` leaks in source
+- 🔄 **Real-time Payment Updates** — Convex reactivity for instant status changes
+- 🎣 **React Hooks** — Drop-in hooks for checkout, payments, subscriptions
+- 🔐 **Secure Webhooks** — HMAC-SHA256 signature verification with timestamp tolerance
+- 💳 **Complete Payment Flow** — Checkouts, products, subscriptions, refunds
+- 📊 **Database Schema** — Pre-configured Convex schema with indexes
+- 🧪 **Well Tested** — 211 tests, >99% line coverage
 
-## Installation
+## How to Use This
 
-```bash
-npm install convex-creem
-```
+This is a **Convex project template** — clone it and build on top of it, or copy the parts you need into your existing Convex app.
 
-> **Peer dependencies:** This package requires `convex@>=1.16.0`. React hooks require `react@>=18.0.0`.
-
-### Setup
-
-1. **Copy Convex functions** to your project:
+### Option 1: Clone & Use as a Starter
 
 ```bash
-cp -r node_modules/convex-creem/convex/* convex/
+git clone https://github.com/samolubukun/Creem-Convex.git
+cd Creem-Convex
+npm install
 ```
 
-2. **Set environment variables** in the [Convex dashboard](https://dashboard.convex.dev) (Settings → Environment Variables):
+### Option 2: Copy Into Existing Convex Project
 
-```
-CREEM_API_KEY=creem_your_api_key_here
-CREEM_WEBHOOK_SECRET=your_webhook_secret_here
-```
+Copy these folders into your project:
 
-3. **Deploy** your Convex functions:
+- `convex/` — All backend functions (mutations, queries, actions, webhooks, schema)
+- `src/react-hooks.tsx` — React hooks for your frontend
+
+---
+
+## Setup
+
+### 1. Install Dependencies
 
 ```bash
-npx convex deploy
+npm install convex
 ```
 
-4. **Register your webhook URL** in the [CREEM dashboard](https://creem.io) (Developers → Webhooks):
+### 2. Configure Environment Variables
+
+In your [Convex dashboard](https://dashboard.convex.dev), add:
+
+| Variable | Description |
+|---|---|
+| `CREEM_API_KEY` | Your CREEM API key |
+| `CREEM_WEBHOOK_SECRET` | Your CREEM webhook signing secret |
+
+### 3. Start Convex
+
+```bash
+npx convex dev
+```
+
+### 4. Set Up Webhooks
+
+Add your Convex HTTP endpoint to your CREEM webhook settings:
 
 ```
 https://your-deployment.convex.site/creem-webhook
 ```
+
+A health check endpoint is also available at:
+
+```
+https://your-deployment.convex.site/creem-webhook/health
+```
+
+---
 
 ## Usage
 
-### Client-Side — React Hooks
+### React Hooks (Frontend)
 
 ```tsx
-import { useCreemCheckout, usePaymentStatus } from 'convex-creem';
+import {
+  useCreemCheckout,
+  usePaymentStatus,
+  useProducts,
+  useUserSubscriptions,
+} from './react-hooks';
 
-function CheckoutButton() {
+// Create a checkout
+function BuyButton({ productId }: { productId: string }) {
   const { createCheckout, isLoading } = useCreemCheckout();
 
-  const handleCheckout = async () => {
-    const checkoutUrl = await createCheckout({
-      productId: 'prod_123',
-      successUrl: 'https://yourapp.com/success',
-      cancelUrl: 'https://yourapp.com/cancel',
+  const handleClick = async () => {
+    const result = await createCheckout({
+      productId,
+      successUrl: window.location.origin + '/success',
+      cancelUrl: window.location.origin + '/cancel',
     });
-    window.location.href = checkoutUrl;
+    if (result?.checkoutUrl) {
+      window.location.href = result.checkoutUrl;
+    }
   };
 
-  return (
-    <button onClick={handleCheckout} disabled={isLoading}>
-      {isLoading ? 'Loading...' : 'Buy Now'}
-    </button>
-  );
+  return <button onClick={handleClick} disabled={isLoading}>Buy Now</button>;
 }
 
-// Real-time payment status — updates automatically via Convex reactivity
+// Show payment status (updates in real-time)
 function PaymentStatus({ paymentId }: { paymentId: string }) {
   const payment = usePaymentStatus(paymentId);
-  return <div>Status: {payment?.status}</div>;
+  return <div>Status: {payment?.status ?? 'Loading...'}</div>;
+}
+
+// List products
+function ProductList() {
+  const products = useProducts();
+  return (
+    <ul>
+      {products?.map(p => <li key={p._id}>{p.name} — ${p.price / 100}</li>)}
+    </ul>
+  );
 }
 ```
 
-### Server-Side — Convex Actions
+### Convex Actions (Backend)
 
 ```typescript
+// In your own convex function:
 import { action } from './_generated/server';
 import { api } from './_generated/api';
 
-export const startCheckout = action(async (ctx) => {
-  const checkout = await ctx.runAction(api.checkouts.createCheckout, {
-    productId: 'prod_123',
-    successUrl: 'https://yourapp.com/success',
-    cancelUrl: 'https://yourapp.com/cancel',
-  });
-  return checkout;
+export const startCheckout = action({
+  args: { productId: v.string() },
+  handler: async (ctx, args) => {
+    return await ctx.runAction(api.checkouts.createCheckout, {
+      productId: args.productId,
+      successUrl: 'https://yourapp.com/success',
+      cancelUrl: 'https://yourapp.com/cancel',
+    });
+  },
 });
 ```
 
-### Webhook Handler
+### Webhook Events Handled
 
-The webhook endpoint is automatically exposed at:
+The webhook handler at `convex/http.ts` automatically processes these CREEM events:
+
+| Event | What It Does |
+|---|---|
+| `checkout.completed` | Updates checkout status, stores payment |
+| `payment.completed` | Upserts payment record |
+| `subscription.active` | Creates/updates subscription |
+| `subscription.updated` | Updates subscription details |
+| `subscription.canceled` | Marks subscription as canceled |
+| `subscription.past_due` | Marks subscription as past due |
+| `subscription.paused` | Marks subscription as paused |
+| `subscription.trial_start` | Marks subscription as trialing |
+| `payment.refunded` | Updates payment status to refunded |
+
+All events are logged in the `webhookEvents` table with idempotency protection.
+
+---
+
+## Project Structure
 
 ```
-https://your-deployment.convex.site/creem-webhook
+convex/                     # Convex backend
+├── schema.ts               # Database schema (products, payments, subscriptions, etc.)
+├── mutations.ts            # All database mutations
+├── queries.ts              # All database queries
+├── checkouts.ts            # Checkout & payment actions (CREEM API calls)
+├── products.ts             # Product management actions
+├── subscriptions.ts        # Subscription management actions
+├── webhooks.ts             # Webhook event processor
+├── webhookUtils.ts         # Signature verification utilities
+├── webhookVerify.ts        # Verification action
+├── http.ts                 # HTTP router (webhook endpoint)
+├── creemClient.ts          # CREEM API HTTP client
+├── creemTypes.ts           # All TypeScript types
+├── syncProducts.ts         # Sync products from CREEM API
+├── seedMock.ts             # Seed mock data for development
+└── _generated/             # Convex auto-generated files
+
+src/
+├── index.ts                # Package exports
+└── react-hooks.tsx         # React hooks for frontend
+
+tests/                      # Jest test suite (211 tests)
+demo/                       # Demo React app
 ```
 
-It verifies the `creem-signature` header using HMAC-SHA256 and processes events for payments, subscriptions, and checkouts.
+## Available React Hooks
 
-## How to Verify It Works
+| Hook | Purpose |
+|---|---|
+| `useCreemCheckout()` | Create checkout sessions |
+| `usePaymentStatus(id)` | Watch a payment (real-time) |
+| `usePayment(creemId)` | Get payment by CREEM ID |
+| `useUserPayments(userId)` | List user's payments |
+| `usePaymentsByEmail(email)` | List payments by email |
+| `useSubscription(creemId)` | Get subscription by CREEM ID |
+| `useUserSubscriptions(userId)` | List user's subscriptions |
+| `useSubscriptionsByEmail(email)` | List subscriptions by email |
+| `useManageSubscription()` | Cancel/update subscriptions |
+| `useProducts()` | List all products |
+| `useProduct(id)` | Get single product |
+| `useCreateProduct()` | Create a product |
+| `useCreateRefund()` | Create a refund |
+| `useCheckout(id)` | Get checkout session |
+| `useUserCheckouts(userId)` | List user's checkouts |
+| `usePaymentRefunds(paymentId)` | List refunds for a payment |
 
-### 1. Run the unit tests
+## Demo App
 
-```bash
-npm test                 # Run all 91 tests
-npm run test:coverage    # Run with coverage report (94%+ across all metrics)
-```
-
-### 2. End-to-end testing with CREEM test mode
-
-You need a [CREEM test-mode API key](https://docs.creem.io/getting-started/test-mode) and a Convex deployment.
-
-```bash
-# 1. Set env vars in Convex dashboard
-#    CREEM_API_KEY = your test-mode key
-#    CREEM_WEBHOOK_SECRET = your webhook secret
-
-# 2. Start Convex dev server
-npx convex dev
-
-# 3. Start the demo app
-cd demo && npm install && npm run dev
-
-# 4. Create a test product via the Convex dashboard or CLI
-#    Then use the demo app to trigger a checkout
-
-# 5. Verify the webhook fires by checking the Convex dashboard logs
-```
-
-### 3. Health check
-
-```bash
-curl https://your-deployment.convex.site/creem-webhook/health
-# Returns: {"status":"healthy","timestamp":...}
-```
-
-## Demo Application
-
-A complete demo app is in `/demo` showing products, payments, subscriptions with real-time updates.
+A working demo is included in `/demo`:
 
 ```bash
 cd demo
@@ -153,59 +217,26 @@ npm install
 npm run dev
 ```
 
-## API Reference
+## Testing
 
-### React Hooks
+```bash
+npm test              # Run tests
+npm run test:coverage # Run with coverage report
+```
 
-| Hook | Description |
-|------|-------------|
-| `useCreemCheckout()` | Create checkout sessions |
-| `usePaymentStatus(id)` | Watch payment status (real-time) |
-| `usePayment(id)` | Get payment by Convex ID |
-| `useUserPayments(userId)` | Get payments by user |
-| `usePaymentsByEmail(email)` | Get payments by email |
-| `useSubscription(id)` | Get subscription by Convex ID |
-| `useUserSubscriptions(userId)` | Get subscriptions by user |
-| `useSubscriptionsByEmail(email)` | Get subscriptions by email |
-| `useManageSubscription()` | Cancel subscriptions |
-| `useProducts(activeOnly?)` | List products |
-| `useProduct(id)` | Get product by ID |
-| `useCreateProduct()` | Create products |
-| `useCreateRefund()` | Create refunds |
+## Tech Stack
 
-### Convex Actions
-
-| Action | Description |
-|--------|-------------|
-| `checkouts.createCheckout` | Create a CREEM checkout session |
-| `checkouts.getCheckout` | Get checkout by ID |
-| `products.createProduct` | Create a product |
-| `products.getProduct` | Get product by ID |
-| `products.listProducts` | List all products |
-| `subscriptions.getSubscription` | Get subscription |
-| `subscriptions.cancelSubscription` | Cancel subscription |
-
-### Convex Queries
-
-| Query | Description |
-|-------|-------------|
-| `queries.getPaymentByCreemId` | Lookup payment by CREEM ID |
-| `queries.getPaymentsByEmail` | Get payments for an email |
-| `queries.getSubscriptionByCreemId` | Lookup subscription by CREEM ID |
-| `queries.getSubscriptionsByEmail` | Get subscriptions for an email |
-| `queries.getActiveProducts` | List active products |
-
-## Requirements
-
-- Convex `>=1.16.0`
-- Node.js `20+`
-- TypeScript `5.0+`
-- React `>=18.0.0` (for hooks only)
+- **Convex** ^1.16.0 — Backend framework
+- **TypeScript** 5.x — Strict mode
+- **React** 18/19 — Frontend hooks (optional peer dependency)
+- **Jest** — Test framework
 
 ## License
 
 MIT
 
-## Contributing
+## Links
 
-See [CONTRIBUTING.md](./CONTRIBUTING.md) for guidelines.
+- [CREEM Documentation](https://docs.creem.io/)
+- [Convex Documentation](https://docs.convex.dev/)
+- [GitHub Repository](https://github.com/samolubukun/Creem-Convex)

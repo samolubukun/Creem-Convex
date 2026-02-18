@@ -64,7 +64,7 @@ jobs:
     - name: Build demo
       run: |
         cd demo
-        npm ci
+        npm install --legacy-peer-deps
         npm run build
 
   typecheck:
